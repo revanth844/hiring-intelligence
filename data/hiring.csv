@@ -1,0 +1,87 @@
+candidate_id,role,source,stage,status,interviewer,rejection_reason,days_in_pipeline,offer_status,offer_decline_reason,comp_gap_pct,applied_at,interview_at,decided_at,req_id,req_opened_at
+C001,Backend,Referral,Offer,Hired,Dana Kowalski,,20,Accepted,,3,2026-10-18,2026-11-01,2026-11-07,REQ-BE-1,2026-06-08
+C002,Frontend,Referral,Offer,Hired,Arjun Mehta,,22,Accepted,,0,2026-08-28,2026-09-10,2026-09-19,REQ-FE-1,2026-08-27
+C003,Platform,Referral,Offer,Hired,Dana Kowalski,,28,Accepted,,0,2026-08-28,2026-09-16,2026-09-25,REQ-PL-1,2026-08-22
+C004,Data,Referral,Offer,Hired,Beatriz Souza,,20,Accepted,,0,2026-09-07,2026-09-21,2026-09-27,REQ-DA-1,2026-09-01
+C005,Backend,Referral,Offer,Hired,Arjun Mehta,,23,Accepted,,5,2026-10-22,2026-11-10,2026-11-14,REQ-BE-1,2026-06-08
+C006,Frontend,Referral,Offer,Hired,Beatriz Souza,,28,Accepted,,2,2026-09-29,2026-10-22,2026-10-27,REQ-FE-1,2026-08-27
+C007,Platform,Referral,Technical,Rejected,Dana Kowalski,Insufficient technical depth,10,,,,2026-09-13,2026-09-23,2026-09-23,REQ-PL-1,2026-08-22
+C008,Data,Referral,Screening,Rejected,Beatriz Souza,Communication gaps,4,,,,2026-10-28,2026-10-28,2026-11-01,REQ-DA-1,2026-09-01
+C009,Backend,Referral,Onsite,Rejected,Arjun Mehta,Insufficient technical depth,10,,,,2026-10-13,2026-10-13,2026-10-23,REQ-BE-1,2026-06-08
+C010,Frontend,Referral,Technical,Rejected,Arjun Mehta,Insufficient technical depth,9,,,,2026-09-26,2026-10-05,2026-10-05,REQ-FE-1,2026-08-27
+C011,Platform,Referral,Screening,Rejected,Chen Wei,Seniority mismatch,9,,,,2026-10-01,2026-10-10,2026-10-10,REQ-PL-1,2026-08-22
+C012,Data,Referral,Phone Screen,Rejected,Arjun Mehta,Insufficient technical depth,4,,,,2026-11-01,2026-11-01,2026-11-05,REQ-DA-1,2026-09-01
+C013,Backend,Referral,Onsite,Rejected,Beatriz Souza,Weak system design,10,,,,2026-10-12,2026-10-12,2026-10-22,REQ-BE-1,2026-06-08
+C014,Frontend,Referral,Screening,In Progress,Farah Haddad,,3,,,,2026-11-08,2026-11-08,,REQ-FE-1,2026-08-27
+C015,Platform,LinkedIn,Offer,Hired,Dana Kowalski,,25,Accepted,,5,2026-08-24,2026-09-09,2026-09-18,REQ-PL-1,2026-08-22
+C016,Data,LinkedIn,Offer,Hired,Arjun Mehta,,21,Accepted,,0,2026-09-02,2026-09-15,2026-09-23,REQ-DA-1,2026-09-01
+C017,Backend,LinkedIn,Offer,Hired,Dana Kowalski,,32,Accepted,,3,2026-09-18,2026-10-12,2026-10-20,REQ-BE-1,2026-06-08
+C018,Frontend,LinkedIn,Offer,Hired,Hana Sato,,23,Accepted,,0,2026-09-16,2026-10-03,2026-10-09,REQ-FE-1,2026-08-27
+C019,Platform,LinkedIn,Phone Screen,Rejected,Chen Wei,Communication gaps,9,,,,2026-09-30,2026-10-09,2026-10-09,REQ-PL-1,2026-08-22
+C020,Data,LinkedIn,Screening,Rejected,Chen Wei,Communication gaps,14,,,,2026-10-28,2026-11-11,2026-11-11,REQ-DA-1,2026-09-01
+C021,Backend,LinkedIn,Onsite,Rejected,Goran Petrov,Weak system design,14,,,,2026-09-16,2026-09-22,2026-09-30,REQ-BE-1,2026-06-08
+C022,Frontend,LinkedIn,Technical,Rejected,Dana Kowalski,Insufficient technical depth,12,,,,2026-10-03,2026-10-03,2026-10-15,REQ-FE-1,2026-08-27
+C023,Platform,LinkedIn,Technical,Rejected,Arjun Mehta,Seniority mismatch,10,,,,2026-09-09,2026-09-19,2026-09-19,REQ-PL-1,2026-08-22
+C024,Data,LinkedIn,Phone Screen,Rejected,Dana Kowalski,Insufficient technical depth,7,,,,2026-09-28,2026-09-28,2026-10-05,REQ-DA-1,2026-09-01
+C025,Backend,LinkedIn,Onsite,Rejected,Farah Haddad,Weak system design,4,,,,2026-09-26,2026-09-30,2026-09-30,REQ-BE-1,2026-06-08
+C026,Frontend,LinkedIn,Technical,Rejected,Arjun Mehta,Insufficient technical depth,9,,,,2026-10-01,2026-10-01,2026-10-10,REQ-FE-1,2026-08-27
+C027,Platform,LinkedIn,Phone Screen,Rejected,Arjun Mehta,Communication gaps,13,,,,2026-09-27,2026-09-27,2026-10-10,REQ-PL-1,2026-08-22
+C028,Data,LinkedIn,Technical,Rejected,Arjun Mehta,Communication gaps,11,,,,2026-10-07,2026-10-07,2026-10-18,REQ-DA-1,2026-09-01
+C029,Backend,LinkedIn,Onsite,Rejected,Goran Petrov,Weak system design,11,,,,2026-11-03,2026-11-03,2026-11-14,REQ-BE-1,2026-06-08
+C030,Frontend,LinkedIn,Technical,Rejected,Arjun Mehta,Insufficient technical depth,12,,,,2026-09-22,2026-10-04,2026-10-04,REQ-FE-1,2026-08-27
+C031,Platform,LinkedIn,Technical,In Progress,Goran Petrov,,7,,,,2026-10-28,2026-10-28,,REQ-PL-1,2026-08-22
+C032,Data,LinkedIn,Technical,In Progress,Hana Sato,,4,,,,2026-11-03,2026-11-03,,REQ-DA-1,2026-09-01
+C033,Backend,LinkedIn,Screening,In Progress,Arjun Mehta,,4,,,,2026-11-04,2026-11-04,,REQ-BE-1,2026-06-08
+C034,Frontend,LinkedIn,Screening,In Progress,Arjun Mehta,,1,,,,2026-11-03,2026-11-03,,REQ-FE-1,2026-08-27
+C035,Platform,LinkedIn,Screening,In Progress,Chen Wei,,6,,,,2026-10-31,2026-10-31,,REQ-PL-1,2026-08-22
+C036,Data,LinkedIn,Screening,In Progress,Beatriz Souza,,4,,,,2026-11-08,2026-11-08,,REQ-DA-1,2026-09-01
+C037,Backend,LinkedIn,Technical,In Progress,Hana Sato,,5,,,,2026-11-02,2026-11-02,,REQ-BE-1,2026-06-08
+C038,Frontend,LinkedIn,Onsite,In Progress,Dana Kowalski,,12,,,,2026-10-30,2026-10-30,,REQ-FE-1,2026-08-27
+C039,Platform,Agency,Offer,Hired,Arjun Mehta,,28,Accepted,,3,2026-09-03,2026-09-23,2026-10-01,REQ-PL-1,2026-08-22
+C040,Data,Agency,Offer,Hired,Emeka Obi,,25,Accepted,,0,2026-09-02,2026-09-19,2026-09-27,REQ-DA-1,2026-09-01
+C041,Backend,Agency,Onsite,Rejected,Arjun Mehta,Weak system design,4,,,,2026-11-06,2026-11-06,2026-11-10,REQ-BE-1,2026-06-08
+C042,Frontend,Agency,Technical,Rejected,Goran Petrov,Communication gaps,8,,,,2026-10-31,2026-10-31,2026-11-08,REQ-FE-1,2026-08-27
+C043,Platform,Agency,Technical,Rejected,Chen Wei,Seniority mismatch,5,,,,2026-10-31,2026-10-31,2026-11-05,REQ-PL-1,2026-08-22
+C044,Data,Agency,Technical,Rejected,Farah Haddad,Communication gaps,12,,,,2026-11-02,2026-11-02,2026-11-14,REQ-DA-1,2026-09-01
+C045,Backend,Agency,Onsite,Rejected,Arjun Mehta,Weak system design,6,,,,2026-10-05,2026-10-05,2026-10-11,REQ-BE-1,2026-06-08
+C046,Frontend,Agency,Technical,Rejected,Emeka Obi,Insufficient technical depth,12,,,,2026-10-18,2026-10-30,2026-10-30,REQ-FE-1,2026-08-27
+C047,Platform,Agency,Screening,Rejected,Chen Wei,Insufficient technical depth,4,,,,2026-09-23,2026-09-23,2026-09-27,REQ-PL-1,2026-08-22
+C048,Data,Agency,Screening,In Progress,Goran Petrov,,3,,,,2026-10-30,2026-10-30,,REQ-DA-1,2026-09-01
+C049,Backend,Agency,Onsite,In Progress,Arjun Mehta,,16,,,,2026-10-25,2026-10-25,,REQ-BE-1,2026-06-08
+C050,Frontend,Agency,Phone Screen,In Progress,Arjun Mehta,,2,,,,2026-11-01,2026-11-01,,REQ-FE-1,2026-08-27
+C051,Platform,Agency,Technical,In Progress,Hana Sato,,2,,,,2026-10-30,2026-10-30,,REQ-PL-1,2026-08-22
+C052,Data,Agency,Technical,In Progress,Arjun Mehta,,3,,,,2026-11-01,2026-11-01,,REQ-DA-1,2026-09-01
+C053,Backend,Job Board,Offer,Hired,Chen Wei,,28,Accepted,,2,2026-10-09,2026-10-29,2026-11-06,REQ-BE-1,2026-06-08
+C054,Frontend,Job Board,Technical,Rejected,Goran Petrov,Insufficient technical depth,10,,,,2026-10-30,2026-10-30,2026-11-09,REQ-FE-1,2026-08-27
+C055,Platform,Job Board,Screening,Rejected,Emeka Obi,Insufficient technical depth,7,,,,2026-09-09,2026-09-09,2026-09-16,REQ-PL-1,2026-08-22
+C056,Data,Job Board,Technical,Rejected,Chen Wei,Communication gaps,14,,,,2026-10-12,2026-10-21,2026-10-26,REQ-DA-1,2026-09-01
+C057,Backend,Job Board,Onsite,Rejected,Chen Wei,Weak system design,12,,,,2026-10-24,2026-11-03,2026-11-05,REQ-BE-1,2026-06-08
+C058,Frontend,Job Board,Technical,Rejected,Arjun Mehta,Insufficient technical depth,5,,,,2026-11-09,2026-11-09,2026-11-14,REQ-FE-1,2026-08-27
+C059,Platform,Job Board,Phone Screen,Rejected,Beatriz Souza,Seniority mismatch,7,,,,2026-11-04,2026-11-04,2026-11-11,REQ-PL-1,2026-08-22
+C060,Data,Job Board,Technical,Rejected,Arjun Mehta,Seniority mismatch,14,,,,2026-09-02,2026-09-15,2026-09-16,REQ-DA-1,2026-09-01
+C061,Backend,Job Board,Onsite,Rejected,Arjun Mehta,Weak system design,4,,,,2026-10-21,2026-10-21,2026-10-25,REQ-BE-1,2026-06-08
+C062,Frontend,Job Board,Technical,Rejected,Arjun Mehta,Communication gaps,7,,,,2026-10-07,2026-10-07,2026-10-14,REQ-FE-1,2026-08-27
+C063,Platform,Job Board,Phone Screen,Rejected,Chen Wei,Insufficient technical depth,12,,,,2026-10-24,2026-11-02,2026-11-05,REQ-PL-1,2026-08-22
+C064,Data,Job Board,Screening,Rejected,Goran Petrov,Insufficient technical depth,13,,,,2026-09-23,2026-09-23,2026-10-06,REQ-DA-1,2026-09-01
+C065,Backend,Job Board,Onsite,Rejected,Arjun Mehta,Weak system design,11,,,,2026-09-26,2026-10-07,2026-10-07,REQ-BE-1,2026-06-08
+C066,Frontend,Job Board,Technical,Rejected,Arjun Mehta,Insufficient technical depth,5,,,,2026-10-05,2026-10-05,2026-10-10,REQ-FE-1,2026-08-27
+C067,Platform,Job Board,Technical,Rejected,Chen Wei,Communication gaps,10,,,,2026-09-07,2026-09-17,2026-09-17,REQ-PL-1,2026-08-22
+C068,Data,Job Board,Technical,In Progress,Dana Kowalski,,1,,,,2026-11-11,2026-11-11,,REQ-DA-1,2026-09-01
+C069,Backend,Job Board,Onsite,In Progress,Arjun Mehta,,13,,,,2026-10-20,2026-10-20,,REQ-BE-1,2026-06-08
+C070,Frontend,Job Board,Onsite,In Progress,Farah Haddad,,24,,,,2026-10-19,2026-10-30,,REQ-FE-1,2026-08-27
+C071,Platform,Job Board,Phone Screen,In Progress,Beatriz Souza,,4,,,,2026-10-29,2026-10-29,,REQ-PL-1,2026-08-22
+C072,Data,Job Board,Screening,In Progress,Arjun Mehta,,2,,,,2026-11-07,2026-11-07,,REQ-DA-1,2026-09-01
+C073,Backend,Job Board,Phone Screen,In Progress,Chen Wei,,2,,,,2026-11-08,2026-11-08,,REQ-BE-1,2026-06-08
+C074,Frontend,Job Board,Onsite,In Progress,Arjun Mehta,,20,,,,2026-10-21,2026-10-21,,REQ-FE-1,2026-08-27
+C075,Platform,Job Board,Onsite,In Progress,Farah Haddad,,20,,,,2026-10-15,2026-10-15,,REQ-PL-1,2026-08-22
+C076,Data,Job Board,Onsite,In Progress,Farah Haddad,,24,,,,2026-10-18,2026-10-18,,REQ-DA-1,2026-09-01
+C077,Backend,Job Board,Screening,In Progress,Chen Wei,,4,,,,2026-11-04,2026-11-10,,REQ-BE-1,2026-06-08
+C078,Frontend,Job Board,Onsite,In Progress,Arjun Mehta,,12,,,,2026-10-27,2026-10-27,,REQ-FE-1,2026-08-27
+C079,Platform,Job Board,Screening,In Progress,Arjun Mehta,,4,,,,2026-11-04,2026-11-04,,REQ-PL-1,2026-08-22
+C080,Data,Job Board,Onsite,In Progress,Chen Wei,,19,,,,2026-10-16,2026-11-12,,REQ-DA-1,2026-09-01
+C081,Backend,Referral,Offer,Offer Declined,Hana Sato,,32,Declined,Compensation,18,2026-09-10,2026-09-30,2026-10-12,REQ-BE-1,2026-06-08
+C082,Backend,Referral,Offer,Offer Declined,Emeka Obi,,26,Declined,Competing offer,15,2026-08-26,2026-09-10,2026-09-21,REQ-BE-1,2026-06-08
+C083,Backend,LinkedIn,Offer,Offer Declined,Chen Wei,,24,Declined,Compensation,20,2026-10-16,2026-10-25,2026-11-09,REQ-BE-1,2026-06-08
+C084,Backend,Referral,Offer,Offer Declined,Emeka Obi,,24,Declined,Competing offer,12,2026-09-17,2026-09-29,2026-10-11,REQ-BE-1,2026-06-08
+C085,Platform,Referral,Offer,Offer Declined,Chen Wei,,24,Declined,Role scope,4,2026-08-28,2026-09-08,2026-09-21,REQ-PL-1,2026-08-22
+C086,Data,Referral,Offer,Offer Declined,Chen Wei,,32,Declined,Compensation,11,2026-10-06,2026-10-25,2026-11-07,REQ-DA-1,2026-09-01

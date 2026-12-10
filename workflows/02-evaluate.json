@@ -1,0 +1,258 @@
+{
+  "id": "HIsubEval0000001",
+  "name": "Hiring Intelligence — Evaluate",
+  "nodes": [
+    {
+      "id": "11850e74-91de-5ebc-a3e1-0147fce34571",
+      "name": "Note: eval",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -40
+      ],
+      "parameters": {
+        "content": "## Evaluate against the golden set\nEach of the 10 golden questions is asked under three settings — **baseline** (large model everywhere, full data), **routing** (lever 1: small model where it is enough) and **optimized** (lever 1 + lever 2: compact input). A case passes when it went to the right specialist, mentions the expected facts, and the LLM judge passed it.",
+        "width": 2060,
+        "height": 360,
+        "color": 5
+      }
+    },
+    {
+      "id": "dd0e0a7d-9154-53aa-804a-81faf2da225d",
+      "name": "Run evaluation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        140
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "00527065-f102-5407-a8d8-dd714d332506",
+      "name": "Read golden set",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        140
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/golden-set.json",
+        "options": {}
+      }
+    },
+    {
+      "id": "85ec8b91-b9fe-5ccf-bbc8-006900728eb9",
+      "name": "Parse golden set",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "operation": "fromJson",
+        "destinationKey": "golden",
+        "options": {}
+      }
+    },
+    {
+      "id": "995e1c5a-34a3-5d5f-9ffd-cfde0bb31b83",
+      "name": "Expand cases",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Run every golden question under each setting.\nconst golden = $input.first().json.golden;\nconst variants = ['baseline', 'routing', 'optimized'];\nreturn variants.flatMap(variant => golden.map(g => ({ json: { ...g, variant } })));\n"
+      }
+    },
+    {
+      "id": "967486bf-cbc9-538f-833b-c26a7ff94dd4",
+      "name": "Ask the system",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/hi-ask",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ question: $json.question, variant: $json.variant }) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 200
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "130ea3d8-8831-59a4-a059-17ddb7b19e74",
+      "name": "Score cases",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Compare each answer with what the golden set expects.\nconst cases = $('Expand cases').all().map(i => i.json);\nconst results = $input.all().map(i => i.json);\nreturn cases.map((c, i) => {\n  const r = results[i] || {};\n  const text = [r.recommendation, r.alternative, ...(r.evidence || []).map(e => e.fact)].join(' ').toLowerCase();\n  const missing = c.must_mention.filter(m => !text.includes(m));\n  const routedOk = r.agent === c.expected_agent;\n  const judge = (r.quality && r.quality.status) || 'ERROR';\n  return { json: {\n    id: c.id, variant: c.variant, question: c.question, expected_agent: c.expected_agent, agent: r.agent || null,\n    routed_ok: routedOk, missing, judge_status: judge, passed: routedOk && missing.length === 0 && judge === 'PASS',\n    cost_usd: r.cost_usd || 0, latency_ms: r.latency_ms || 0, insight_model: r.models ? r.models.insight : null,\n  } };\n});\n"
+      }
+    },
+    {
+      "id": "a03a71c7-b091-5169-8c33-24129f6f0514",
+      "name": "Summarise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// One line per setting: quality, cost and latency (the before/after table).\nconst rows = $input.all().map(i => i.json);\nconst mean = xs => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);\nconst p50 = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };\nconst summary = [...new Set(rows.map(r => r.variant))].map(v => {\n  const x = rows.filter(r => r.variant === v);\n  return {\n    variant: v, cases: x.length,\n    passed: x.filter(r => r.passed).length,\n    routed_ok: x.filter(r => r.routed_ok).length,\n    facts_ok: x.filter(r => r.missing.length === 0).length,\n    judge_pass: x.filter(r => r.judge_status === 'PASS').length,\n    avg_cost_usd: +mean(x.map(r => r.cost_usd)).toFixed(6),\n    p50_latency_ms: p50(x.map(r => r.latency_ms)),\n    avg_latency_ms: Math.round(mean(x.map(r => r.latency_ms))),\n  };\n});\nconst report = { run_at: new Date().toISOString(), summary, cases: rows };\nreturn [{ json: { ...report, text: JSON.stringify(report, null, 2) } }];\n",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "818c9628-e90b-53e6-bcb5-7a5874d50c35",
+      "name": "Report to file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        140
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {
+          "fileName": "eval-summary.json"
+        }
+      }
+    },
+    {
+      "id": "fe364d1f-7e6d-5acc-a158-fbca556ae435",
+      "name": "Save report",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        140
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "/runs/eval-summary.json",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run evaluation": {
+      "main": [
+        [
+          {
+            "node": "Read golden set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read golden set": {
+      "main": [
+        [
+          {
+            "node": "Parse golden set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse golden set": {
+      "main": [
+        [
+          {
+            "node": "Expand cases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand cases": {
+      "main": [
+        [
+          {
+            "node": "Ask the system",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the system": {
+      "main": [
+        [
+          {
+            "node": "Score cases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score cases": {
+      "main": [
+        [
+          {
+            "node": "Summarise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise": {
+      "main": [
+        [
+          {
+            "node": "Report to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report to file": {
+      "main": [
+        [
+          {
+            "node": "Save report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

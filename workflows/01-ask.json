@@ -1,0 +1,999 @@
+{
+  "id": "HIsubAsk00000001",
+  "name": "Hiring Intelligence — Ask",
+  "nodes": [
+    {
+      "id": "c1b12d3c-d81f-59d3-802e-d8c9170b3b8e",
+      "name": "Note: guidelines",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -460
+      ],
+      "parameters": {
+        "content": "## 1 · Load the knowledge base (run once)\nSplits the hiring guidelines into notes, embeds them and keeps them in n8n's built-in vector store.",
+        "width": 1080,
+        "height": 380,
+        "color": 5
+      }
+    },
+    {
+      "id": "cb0f2d7a-f7cd-529b-9b23-6eee74823cb7",
+      "name": "Note: understand",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        60
+      ],
+      "parameters": {
+        "content": "## 2 · Understand the question\nCheck the input, load and clean the hiring data, compute metrics, then a **router** picks the specialist and the model size.",
+        "width": 1300,
+        "height": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "cd445b69-24fe-54c7-a1fe-2f43ce20fb60",
+      "name": "Note: answer",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        60
+      ],
+      "parameters": {
+        "content": "## 3 · Answer and check\nRetrieve guidelines (**RAG**), the specialist answers in the shared contract, then an **LLM judge** reviews it.",
+        "width": 1100,
+        "height": 420,
+        "color": 6
+      }
+    },
+    {
+      "id": "df30da3e-3fb6-5069-a678-344ba0a0059b",
+      "name": "Note: reply",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        60
+      ],
+      "parameters": {
+        "content": "## 4 · Log and reply\nEvery run is logged with its cost and latency, then sent back to the chat or the caller.",
+        "width": 1120,
+        "height": 420,
+        "color": 3
+      }
+    },
+    {
+      "id": "27534f3e-561c-5c0d-b196-e38ca83cee53",
+      "name": "Load guidelines",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -380
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0e97e0e8-910d-5b09-95b6-5c08b8835bb6",
+      "name": "Load guidelines (URL)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -220
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hi-load-guidelines",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "74365440-e2a0-5ba8-b88b-119346be824e"
+    },
+    {
+      "id": "7aea1f56-a12c-50db-a2c8-e0d8e6077d5b",
+      "name": "Read guidelines file",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        -300
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/guidelines/hiring-guidelines.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "0ba43645-e0d1-514e-8deb-e221be1ee053",
+      "name": "Extract text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        -300
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "text",
+        "options": {}
+      }
+    },
+    {
+      "id": "8cad9881-2a4d-5468-a3fb-5431c2de1f3e",
+      "name": "Split into notes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -300
+      ],
+      "parameters": {
+        "jsCode": "// Split the guidelines file into one item per \"## Gnn\" note.\nconst text = $input.first().json.text || '';\nreturn text.split(/\\n(?=## G\\d+)/).filter(s => s.startsWith('## G')).map(s => {\n  const id = s.match(/## (G\\d+)/)[1];\n  const title = s.split('\\n')[0].replace(/^## G\\d+ — /, '');\n  return { json: { id, title, text: s.replace(/^## /, '').trim() } };\n});\n"
+      }
+    },
+    {
+      "id": "37f75985-8556-5c0b-ba5c-e26ee44c51f2",
+      "name": "Store guidelines",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        1140,
+        -300
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hiring_guidelines"
+        },
+        "clearStore": true
+      }
+    },
+    {
+      "id": "06ac5caf-dfdb-582c-af84-002b417d0355",
+      "name": "Guideline loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        -140
+      ],
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "simple",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "id",
+                "value": "={{ $json.id }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "8cac0397-7201-55a3-a0e4-3df90bd48fe8",
+      "name": "Embeddings (store)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        -140
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "hiSubOpenAiIK001",
+          "name": "OpenAI (IK)"
+        }
+      }
+    },
+    {
+      "id": "638fb020-3553-509b-b871-3a5e3e318a60",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        180
+      ],
+      "parameters": {
+        "public": false,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "webhookId": "e21e213d-67ea-5165-b733-112503460bb5"
+    },
+    {
+      "id": "ede0b3af-9109-53e7-8172-42b45f46d445",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        360
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hi-ask",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "6a4d980a-75f0-5c5a-96b4-be6efc4d1ea4"
+    },
+    {
+      "id": "1462f3b4-69f4-5ce3-9766-bdfac7c9d912",
+      "name": "Normalise input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        270
+      ],
+      "parameters": {
+        "jsCode": "// Accept a question from the chat box or the webhook, and pick the run settings.\nconst j = $input.first().json;\nconst fromChat = j.chatInput !== undefined;\nconst body = j.body || {};\nconst question = String(fromChat ? j.chatInput : (body.question ?? '')).trim();\n\n// Three settings, used to measure the two optimization levers.\nconst VARIANTS = {\n  baseline:  { router: 'gpt-4o',       judge: 'gpt-4o',       small: 'gpt-4o',       large: 'gpt-4o', input: 'full' },\n  routing:   { router: 'gpt-4.1-mini', judge: 'gpt-4.1-mini', small: 'gpt-4.1-mini', large: 'gpt-4o', input: 'full' },\n  optimized: { router: 'gpt-4.1-mini', judge: 'gpt-4.1-mini', small: 'gpt-4.1-mini', large: 'gpt-4o', input: 'compact' },\n};\nconst variant = VARIANTS[body.variant] ? body.variant : 'optimized';\n\nlet problem = '';\nif (!question) problem = 'The question is empty.';\nelse if (question.length > 500) problem = 'The question is too long (500 characters at most).';\n\nreturn [{ json: {\n  run_id: 'run-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),\n  started_at: Date.now(),\n  source: fromChat ? 'chat' : 'webhook',\n  question, variant, config: VARIANTS[variant],\n  valid: problem === '', problem,\n} }];\n"
+      }
+    },
+    {
+      "id": "dcadbda5-9416-5c90-9a2c-29e898819950",
+      "name": "Question OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        270
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1af42d7b-1a2a-5235-ad11-40fb5eecbfcf",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6ac88d33-be23-573c-a5cb-4126850975d0",
+      "name": "Read hiring CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/hiring.csv",
+        "options": {}
+      }
+    },
+    {
+      "id": "35c9109c-1d55-5191-b685-f14c97a6bec3",
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        200
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "aafe886b-8190-52b3-af48-f6680fdf4d50",
+      "name": "Compute metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Clean the CSV rows, then compute the numbers each specialist reads.\nconst req = $('Normalise input').first().json;\nconst str = v => (v ?? '').toString().trim();\nconst rows = []; let dropped = 0;\nfor (const { json: r } of $input.all()) {\n  const row = {\n    candidate_id: str(r.candidate_id), role: str(r.role), source: str(r.source), stage: str(r.stage),\n    status: str(r.status), interviewer: str(r.interviewer), rejection_reason: str(r.rejection_reason),\n    offer_status: str(r.offer_status), offer_decline_reason: str(r.offer_decline_reason),\n    days_in_pipeline: Number(r.days_in_pipeline), comp_gap_pct: Number(r.comp_gap_pct || 0),\n    applied_at: str(r.applied_at), interview_at: str(r.interview_at), decided_at: str(r.decided_at),\n    req_id: str(r.req_id), req_opened_at: str(r.req_opened_at),\n  };\n  if (!row.candidate_id || !row.role || !row.status || Number.isNaN(row.days_in_pipeline)) { dropped++; continue; }\n  rows.push(row);\n}\n\nconst count = (list, key) => list.reduce((m, r) => { const k = r[key] || '(none)'; m[k] = (m[k] || 0) + 1; return m; }, {});\nconst pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : 0);\nconst avg = xs => (xs.length ? Math.round((10 * xs.reduce((s, x) => s + x, 0)) / xs.length) / 10 : 0);\nconst days = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);\nconst roles = [...new Set(rows.map(r => r.role))].sort();\nconst dates = rows.flatMap(r => [r.applied_at, r.interview_at, r.decided_at]).filter(Boolean).sort();\nconst asOf = dates[dates.length - 1];\nconst weeks = Math.max(1, days(dates[0], asOf) / 7);\n\nconst rejected = rows.filter(r => r.status === 'Rejected');\nconst withOffer = rows.filter(r => r.offer_status);\nconst interviewed = rows.filter(r => r.interviewer);\nconst load = count(interviewed, 'interviewer');\nconst teamAvg = Object.keys(load).length ? interviewed.length / Object.keys(load).length : 0;\n\nconst metrics = {\n  as_of: asOf,\n  candidates: rows.length,\n  pipeline_health: {\n    status_counts: count(rows, 'status'),\n    stage_counts: count(rows, 'stage'),\n    avg_days_in_pipeline_by_role: Object.fromEntries(roles.map(role =>\n      [role, avg(rows.filter(r => r.role === role).map(r => r.days_in_pipeline))])),\n    in_progress_by_role: count(rows.filter(r => r.status === 'In Progress'), 'role'),\n    open_requisitions: [...new Map(rows.map(r => [r.req_id, r])).values()]\n      .map(r => ({ req_id: r.req_id, role: r.role, opened_at: r.req_opened_at, days_open: days(r.req_opened_at, asOf) }))\n      .sort((a, b) => b.days_open - a.days_open),\n  },\n  rejection_patterns: {\n    rejected: rejected.length,\n    by_stage: count(rejected, 'stage'),\n    by_reason: count(rejected, 'rejection_reason'),\n    by_stage_and_reason: rejected.reduce((m, r) => {\n      const k = r.stage + ' | ' + r.rejection_reason; m[k] = (m[k] || 0) + 1; return m; }, {}),\n    by_role: count(rejected, 'role'),\n  },\n  sourcing_quality: Object.entries(count(rows, 'source')).map(([source, n]) => {\n    const hires = rows.filter(r => r.source === source && r.status === 'Hired').length;\n    return { source, candidates: n, hires, hire_rate_pct: pct(hires, n) };\n  }).sort((a, b) => b.hire_rate_pct - a.hire_rate_pct),\n  panel_load: {\n    weeks_covered: Math.round(weeks * 10) / 10,\n    team_avg_interviews: Math.round(teamAvg * 10) / 10,\n    by_interviewer: Object.entries(load).map(([interviewer, n]) => ({\n      interviewer, interviews: n, share_pct: pct(n, interviewed.length),\n      per_week: Math.round((n / weeks) * 10) / 10, times_team_avg: Math.round((n / teamAvg) * 10) / 10,\n    })).sort((a, b) => b.interviews - a.interviews),\n  },\n  offer_insights: {\n    by_role: roles.map(role => {\n      const o = withOffer.filter(r => r.role === role);\n      const accepted = o.filter(r => r.offer_status === 'Accepted').length;\n      return { role, offers: o.length, accepted, declined: o.length - accepted, acceptance_rate_pct: pct(accepted, o.length) };\n    }),\n    decline_reasons: count(withOffer.filter(r => r.offer_status === 'Declined'), 'offer_decline_reason'),\n    avg_comp_gap_pct: {\n      accepted: avg(withOffer.filter(r => r.offer_status === 'Accepted').map(r => r.comp_gap_pct)),\n      declined: avg(withOffer.filter(r => r.offer_status === 'Declined').map(r => r.comp_gap_pct)),\n    },\n  },\n};\n\nconst cols = Object.keys(rows[0] || {});\nconst rowsCsv = [cols.join(','), ...rows.map(r => cols.map(c => r[c]).join(','))].join('\\n');\n\nreturn [{ json: { ...req, metrics, rows_used: rows.length, rows_dropped: dropped, rows_csv: rowsCsv } }];\n"
+      }
+    },
+    {
+      "id": "9bdfcc28-1b29-5c4f-af0d-755ce8cf9025",
+      "name": "Build router request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Ask a model which specialist should answer, and how hard the question is.\nconst ctx = $input.first().json;\nconst system = [\n  'You route a hiring manager\\'s question to exactly one specialist:',\n  '- pipeline_health: how fast candidates move, time in process, open requisitions, stage counts.',\n  '- rejection_patterns: where and why candidates are rejected.',\n  '- sourcing_quality: which sourcing channels produce hires.',\n  '- panel_load: interviewer workload and panel balance.',\n  '- offer_insights: offer acceptance and why offers are declined.',\n  'Also rate complexity: \"simple\" for a single lookup or ranking, \"complex\" when it needs a diagnosis or a plan.',\n  'Reply as JSON: {\"agent\": \"...\", \"complexity\": \"simple|complex\", \"reason\": \"one short sentence\"}',\n].join('\\n');\nreturn [{ json: {\n  t: Date.now(),\n  body: { model: ctx.config.router, temperature: 0, max_tokens: 120, response_format: { type: 'json_object' },\n          messages: [{ role: 'system', content: system }, { role: 'user', content: ctx.question }] },\n} }];\n"
+      }
+    },
+    {
+      "id": "b0f2d46e-9b82-5ab3-ae53-7c6612c7d1b7",
+      "name": "Router",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "hiSubOpenAiIK001",
+          "name": "OpenAI (IK)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5d538fb2-45c0-5a26-8f8e-6e888512c4bd",
+      "name": "Pick agent & model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Price per 1M tokens (USD), OpenAI list prices.\nconst PRICES = { 'gpt-4o': { in: 2.5, out: 10.0 }, 'gpt-4.1-mini': { in: 0.4, out: 1.6 } };\nfunction step(name, model, res, startedAt) {\n  const u = (res && res.usage) || {};\n  const p = PRICES[model] || PRICES['gpt-4o'];\n  const inTok = u.prompt_tokens || 0, outTok = u.completion_tokens || 0;\n  return { step: name, model, input_tokens: inTok, output_tokens: outTok,\n           cost_usd: +((inTok * p.in + outTok * p.out) / 1e6).toFixed(6),\n           latency_ms: Date.now() - startedAt, ok: !!(res && res.choices) };\n}\nfunction readJson(res) {\n  try { return JSON.parse(res.choices[0].message.content); } catch (e) { return null; }\n}\n\n// Read the router's choice; fall back safely if it failed.\nconst ctx = $('Compute metrics').first().json;\nconst res = $input.first().json;\nconst AGENTS = ['pipeline_health', 'rejection_patterns', 'sourcing_quality', 'panel_load', 'offer_insights'];\nconst parsed = readJson(res);\nlet route = { agent: 'pipeline_health', complexity: 'complex', reason: 'Router failed; used the general specialist.' };\nif (parsed && AGENTS.includes(parsed.agent)) {\n  route = { agent: parsed.agent, complexity: parsed.complexity === 'simple' ? 'simple' : 'complex', reason: parsed.reason || '' };\n}\n// Model routing: simple questions go to the small model.\nconst insightModel = route.complexity === 'simple' ? ctx.config.small : ctx.config.large;\nconst steps = [step('router', ctx.config.router, res, $('Build router request').first().json.t)];\nreturn [{ json: { ...ctx, ...route, insight_model: insightModel, steps } }];\n"
+      }
+    },
+    {
+      "id": "9f215d4e-ab71-59d1-b5f0-5c0741ef546f",
+      "name": "Retrieve guidelines",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        2220,
+        200
+      ],
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hiring_guidelines"
+        },
+        "prompt": "={{ $json.question }}",
+        "topK": 3
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c1d63cb7-a234-5ef0-b234-e82c4d22a296",
+      "name": "Embeddings (query)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        380
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "hiSubOpenAiIK001",
+          "name": "OpenAI (IK)"
+        }
+      }
+    },
+    {
+      "id": "e6bd7163-be47-5da8-8b8e-929b7549bdc7",
+      "name": "Build insight request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Give the chosen specialist the data and the retrieved guidelines.\nconst ctx = $('Pick agent & model').first().json;\nconst guidelines = $input.all()\n  .map(i => i.json.document).filter(d => d && d.pageContent)\n  .map(d => ({ id: d.metadata?.id || '?', text: d.pageContent }));\n\nconst ROLES = {\n  pipeline_health: 'You are the Pipeline Health analyst. You look at how fast candidates move, how long requisitions stay open and where work piles up.',\n  rejection_patterns: 'You are the Rejection Pattern analyst. You find which stages and reasons account for rejections, and whether the fix is the job description, the screen or the interview.',\n  sourcing_quality: 'You are the Sourcing Quality analyst. You compare channels by the hires they produce for the candidates they send.',\n  panel_load: 'You are the Panel Load analyst. You find interviewers carrying too much or too little of the interview load and propose a fairer split.',\n  offer_insights: 'You are the Offer Insights analyst. You explain why offers are declined and which roles are most affected.',\n};\nconst CONTRACT = [\n  'Answer the hiring manager\\'s question using ONLY the data and guidelines below.',\n  'Return JSON with exactly these fields:',\n  '- recommendation: one specific action, naming the role, channel, stage or person it applies to.',\n  '- evidence: 2 to 4 items, each {\"fact\": a number or finding from the data, \"source\": \"data\" or a guideline id such as \"G04\"}.',\n  '- confidence_score: a number from 0 to 1; lower it when the sample is small or the data is mixed.',\n  '- alternative: a second, different option the manager could take instead.',\n  'Quote numbers exactly as they appear in the data. Say so when a sample is small.',\n].join('\\n');\n\n// Optimization lever 2: \"compact\" sends only this specialist's numbers; \"full\" sends everything plus the raw rows.\nconst m = ctx.metrics;\nconst data = ctx.config.input === 'compact'\n  ? { as_of: m.as_of, candidates: m.candidates, [ctx.agent]: m[ctx.agent] }\n  : m;\nlet context = 'Data (as of ' + m.as_of + '):\\n' + JSON.stringify(data);\nif (ctx.config.input === 'full') context += '\\n\\nCandidate rows (CSV):\\n' + ctx.rows_csv;\ncontext += '\\n\\nGuidelines:\\n' + (guidelines.length\n  ? guidelines.map(g => '[' + g.id + '] ' + g.text).join('\\n\\n')\n  : '(none loaded - run \"Load guidelines\" once)');\n\nreturn [{ json: {\n  t: Date.now(), context, guideline_ids: guidelines.map(g => g.id),\n  body: { model: ctx.insight_model, temperature: 0.2, max_tokens: 600, response_format: { type: 'json_object' },\n          messages: [{ role: 'system', content: ROLES[ctx.agent] + '\\n\\n' + CONTRACT },\n                     { role: 'user', content: 'Question: ' + ctx.question + '\\n\\n' + context }] },\n} }];\n"
+      }
+    },
+    {
+      "id": "0ab12ba3-297f-5c9c-baca-34232fcc54d1",
+      "name": "Insight agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2660,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "hiSubOpenAiIK001",
+          "name": "OpenAI (IK)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5dda5534-01f0-53d0-8a1a-7c132b26a3b9",
+      "name": "Build judge request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Price per 1M tokens (USD), OpenAI list prices.\nconst PRICES = { 'gpt-4o': { in: 2.5, out: 10.0 }, 'gpt-4.1-mini': { in: 0.4, out: 1.6 } };\nfunction step(name, model, res, startedAt) {\n  const u = (res && res.usage) || {};\n  const p = PRICES[model] || PRICES['gpt-4o'];\n  const inTok = u.prompt_tokens || 0, outTok = u.completion_tokens || 0;\n  return { step: name, model, input_tokens: inTok, output_tokens: outTok,\n           cost_usd: +((inTok * p.in + outTok * p.out) / 1e6).toFixed(6),\n           latency_ms: Date.now() - startedAt, ok: !!(res && res.choices) };\n}\nfunction readJson(res) {\n  try { return JSON.parse(res.choices[0].message.content); } catch (e) { return null; }\n}\n\n// Check the answer meets the shared contract, then ask a second model to review it.\nconst ctx = $('Pick agent & model').first().json;\nconst req = $('Build insight request').first().json;\nconst res = $input.first().json;\nconst a = readJson(res) || {};\nconst answer = {\n  recommendation: typeof a.recommendation === 'string' ? a.recommendation : '',\n  evidence: Array.isArray(a.evidence) ? a.evidence.map(e => ({ fact: String(e.fact ?? e), source: String(e.source ?? 'data') })) : [],\n  confidence_score: Math.min(1, Math.max(0, Number(a.confidence_score) || 0)),\n  alternative: typeof a.alternative === 'string' ? a.alternative : '',\n};\nconst contractOk = !!answer.recommendation && answer.evidence.length > 0 && !!answer.alternative;\nconst steps = [...ctx.steps, step('insight', ctx.insight_model, res, req.t)];\n\nconst system = [\n  'You are a strict reviewer of hiring insights. Check the answer against the data and guidelines it was given.',\n  'Score each from 1 to 5:',\n  '- grounded: every number and claim is supported by the data or a cited guideline.',\n  '- actionable: a manager could act on it this week.',\n  '- specific: it names the role, stage, channel or person concerned.',\n  'verdict is \"PASS\" only if all three scores are 4 or more, otherwise \"REVIEW\".',\n  'Reply as JSON: {\"grounded\": n, \"actionable\": n, \"specific\": n, \"verdict\": \"PASS|REVIEW\", \"reason\": \"one sentence\"}',\n].join('\\n');\nreturn [{ json: {\n  t: Date.now(), answer, contract_ok: contractOk, steps,\n  body: { model: ctx.config.judge, temperature: 0, max_tokens: 200, response_format: { type: 'json_object' },\n          messages: [{ role: 'system', content: system },\n                     { role: 'user', content: 'Question: ' + ctx.question + '\\n\\n' + req.context +\n                       '\\n\\nAnswer to review:\\n' + JSON.stringify(answer) }] },\n} }];\n"
+      }
+    },
+    {
+      "id": "46976d44-df1a-51c6-af7f-94caa2bbaccb",
+      "name": "LLM judge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "hiSubOpenAiIK001",
+          "name": "OpenAI (IK)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "35b5127d-fd97-597d-a089-98813bf38808",
+      "name": "Assemble answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Price per 1M tokens (USD), OpenAI list prices.\nconst PRICES = { 'gpt-4o': { in: 2.5, out: 10.0 }, 'gpt-4.1-mini': { in: 0.4, out: 1.6 } };\nfunction step(name, model, res, startedAt) {\n  const u = (res && res.usage) || {};\n  const p = PRICES[model] || PRICES['gpt-4o'];\n  const inTok = u.prompt_tokens || 0, outTok = u.completion_tokens || 0;\n  return { step: name, model, input_tokens: inTok, output_tokens: outTok,\n           cost_usd: +((inTok * p.in + outTok * p.out) / 1e6).toFixed(6),\n           latency_ms: Date.now() - startedAt, ok: !!(res && res.choices) };\n}\nfunction readJson(res) {\n  try { return JSON.parse(res.choices[0].message.content); } catch (e) { return null; }\n}\n\n// Combine answer, review, cost and timing into one record (the shared output contract).\nconst ctx = $('Pick agent & model').first().json;\nconst prev = $('Build judge request').first().json;\nconst res = $input.first().json;\nconst j = readJson(res) || {};\nconst steps = [...prev.steps, step('judge', ctx.config.judge, res, prev.t)];\nconst scores = ['grounded', 'actionable', 'specific'].map(k => Number(j[k]) || 0);\n\nlet status = 'REVIEW';\nif (!prev.contract_ok) status = 'ERROR';\nelse if (j.verdict === 'PASS' && Math.min(...scores) >= 4) status = 'PASS';\n\nconst cost = steps.reduce((s, x) => s + x.cost_usd, 0);\nreturn [{ json: {\n  run_id: ctx.run_id, at: new Date().toISOString(), source: ctx.source, variant: ctx.variant,\n  question: ctx.question, agent: ctx.agent, complexity: ctx.complexity, route_reason: ctx.reason,\n  models: { router: ctx.config.router, insight: ctx.insight_model, judge: ctx.config.judge },\n  ...prev.answer,\n  cost_usd: +cost.toFixed(6),\n  quality: { status, grounded: scores[0], actionable: scores[1], specific: scores[2],\n             reason: j.reason || (prev.contract_ok ? 'Reviewer did not reply.' : 'The answer did not follow the output contract.') },\n  guidelines_used: $('Build insight request').first().json.guideline_ids,\n  rows_used: ctx.rows_used, rows_dropped: ctx.rows_dropped,\n  steps, latency_ms: Date.now() - ctx.started_at,\n} }];\n"
+      }
+    },
+    {
+      "id": "efb2114b-5647-569e-a6e9-31b140021a2a",
+      "name": "Reject input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        380
+      ],
+      "parameters": {
+        "jsCode": "// Bad input: answer politely and keep a record, without calling any model.\nconst r = $input.first().json;\nreturn [{ json: {\n  run_id: r.run_id, at: new Date().toISOString(), source: r.source, variant: r.variant,\n  question: r.question, agent: null,\n  recommendation: 'I could not answer: ' + r.problem + ' Please ask one hiring question.',\n  evidence: [], confidence_score: 0, alternative: '',\n  quality: { status: 'REJECTED', reason: r.problem },\n  steps: [], cost_usd: 0, latency_ms: Date.now() - r.started_at,\n} }];\n"
+      }
+    },
+    {
+      "id": "182c34fb-7cab-5c1c-b053-9d01c0c89132",
+      "name": "Make log line",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3560,
+        280
+      ],
+      "parameters": {
+        "jsCode": "const record = $input.first().json;\nreturn [{ json: { record, line: JSON.stringify(record) + '\\n' } }];\n"
+      }
+    },
+    {
+      "id": "5dc226be-d790-58de-a571-3e61a814d171",
+      "name": "Line to file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3780,
+        280
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "line",
+        "options": {
+          "fileName": "runs.jsonl"
+        }
+      }
+    },
+    {
+      "id": "46bbf2f7-839f-54fd-9881-08ffc99974ce",
+      "name": "Append to run log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        4000,
+        280
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "/runs/runs.jsonl",
+        "options": {
+          "append": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1af7686e-9ee7-5282-be51-73b4d7fbf69c",
+      "name": "From webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4220,
+        280
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "58502ef0-e33b-5750-abc3-e80f3594c489",
+              "leftValue": "={{ $('Make log line').first().json.record.source }}",
+              "rightValue": "webhook",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5e287300-860a-5380-92f6-5c34ebed34a2",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4440,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Make log line').first().json.record) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "50abe2e0-2489-5bdb-b94c-5aae326fa02b",
+      "name": "Chat reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4440,
+        380
+      ],
+      "parameters": {
+        "jsCode": "// Format the record for the chat window.\nconst r = $('Make log line').first().json.record;\nif (r.quality.status === 'REJECTED') return [{ json: { output: r.recommendation } }];\nconst NAMES = { pipeline_health: 'Pipeline Health', rejection_patterns: 'Rejection Patterns',\n  sourcing_quality: 'Sourcing Quality', panel_load: 'Panel Load', offer_insights: 'Offer Insights' };\nconst q = r.quality;\nconst lines = [\n  '**Recommendation:** ' + r.recommendation,\n  '',\n  '**Evidence**',\n  ...r.evidence.map(e => '- ' + e.fact + ' _(' + e.source + ')_'),\n  '',\n  '**Alternative:** ' + r.alternative,\n  '',\n  '**Confidence:** ' + r.confidence_score.toFixed(2) + ' · **Quality check:** ' + q.status +\n    (q.status === 'ERROR' ? '' : ' (grounded ' + q.grounded + '/5, actionable ' + q.actionable + '/5, specific ' + q.specific + '/5)'),\n  '',\n  '_' + (NAMES[r.agent] || r.agent) + ' · ' + r.models.insight + ' · $' + r.cost_usd.toFixed(4) +\n    ' · ' + (r.latency_ms / 1000).toFixed(1) + ' s_',\n];\nreturn [{ json: { output: lines.join('\\n') } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Load guidelines (URL)": {
+      "main": [
+        [
+          {
+            "node": "Read guidelines file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read guidelines file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read guidelines file": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text": {
+      "main": [
+        [
+          {
+            "node": "Split into notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into notes": {
+      "main": [
+        [
+          {
+            "node": "Store guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guideline loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store guidelines",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (store)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store guidelines",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "Normalise input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalise input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise input": {
+      "main": [
+        [
+          {
+            "node": "Question OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question OK?": {
+      "main": [
+        [
+          {
+            "node": "Read hiring CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read hiring CSV": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Compute metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute metrics": {
+      "main": [
+        [
+          {
+            "node": "Build router request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build router request": {
+      "main": [
+        [
+          {
+            "node": "Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router": {
+      "main": [
+        [
+          {
+            "node": "Pick agent & model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick agent & model": {
+      "main": [
+        [
+          {
+            "node": "Retrieve guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve guidelines": {
+      "main": [
+        [
+          {
+            "node": "Build insight request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build insight request": {
+      "main": [
+        [
+          {
+            "node": "Insight agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insight agent": {
+      "main": [
+        [
+          {
+            "node": "Build judge request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build judge request": {
+      "main": [
+        [
+          {
+            "node": "LLM judge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM judge": {
+      "main": [
+        [
+          {
+            "node": "Assemble answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble answer": {
+      "main": [
+        [
+          {
+            "node": "Make log line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make log line": {
+      "main": [
+        [
+          {
+            "node": "Line to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Line to file": {
+      "main": [
+        [
+          {
+            "node": "Append to run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to run log": {
+      "main": [
+        [
+          {
+            "node": "From webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject input": {
+      "main": [
+        [
+          {
+            "node": "Make log line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (query)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Retrieve guidelines",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

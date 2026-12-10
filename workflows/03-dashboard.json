@@ -1,0 +1,276 @@
+{
+  "id": "HIsubDash0000001",
+  "name": "Hiring Intelligence — Dashboard",
+  "nodes": [
+    {
+      "id": "da9bfd31-bc58-508b-b23d-f3519990f3f5",
+      "name": "Note: dashboard",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -40
+      ],
+      "parameters": {
+        "content": "## Dashboard\nOpen **/webhook/hi-dashboard** in a browser. Reads the hiring data, the run log and the latest evaluation, and returns one HTML page.",
+        "width": 2060,
+        "height": 340,
+        "color": 4
+      }
+    },
+    {
+      "id": "1efbf11e-8876-5048-bbde-8479d77fb95b",
+      "name": "Open dashboard",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        140
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "hi-dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "cb90fb11-6570-5442-b779-16adbff0ae3e"
+    },
+    {
+      "id": "fa489bb7-083a-520f-9695-9389b88078b9",
+      "name": "Read run log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        140
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/runs/runs.jsonl",
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "60370c10-59f2-5557-8f34-723f3026e6d8",
+      "name": "Runs as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "text",
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "e0ba4fd0-e083-551f-b97b-211febf5af48",
+      "name": "Read eval report",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        140
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/runs/eval-summary.json",
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "183397d7-21d3-5947-9275-6bf40ef8241c",
+      "name": "Eval as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        140
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "text",
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "6ac88d33-be23-573c-a5cb-4126850975d0",
+      "name": "Read hiring CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        140
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/data/hiring.csv",
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "35c9109c-1d55-5191-b685-f14c97a6bec3",
+      "name": "Parse CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        140
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "1fab4ef0-65ed-5173-baf6-da1e0ba090a9",
+      "name": "Build page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Build a one-page HTML dashboard: funnel, latest insights, cost and latency, evaluation.\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[ch]));\nconst rows = $input.all().map(i => i.json).filter(r => r.candidate_id);\nconst runsText = $('Runs as text').first().json.text || '';\nconst runs = runsText.split('\\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })\n  .filter(r => r && r.agent);\nlet evalReport = null;\ntry { evalReport = JSON.parse($('Eval as text').first().json.text || ''); } catch (e) {}\n\nconst count = (list, key) => list.reduce((m, r) => { m[r[key]] = (m[r[key]] || 0) + 1; return m; }, {});\nconst mean = xs => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);\nconst p50 = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };\nconst money = x => '$' + x.toFixed(4);\nconst secs = ms => (ms / 1000).toFixed(1) + ' s';\n\nconst bars = (obj, order) => {\n  const keys = order ? order.filter(k => obj[k]) : Object.keys(obj).sort((a, b) => obj[b] - obj[a]);\n  const max = Math.max(1, ...keys.map(k => obj[k]));\n  return keys.map(k => '<div class=\"bar\"><span class=\"lbl\">' + esc(k) + '</span><span class=\"track\"><span class=\"fill\" style=\"width:' +\n    (100 * obj[k] / max).toFixed(0) + '%\"></span></span><span class=\"val\">' + obj[k] + '</span></div>').join('');\n};\n\nconst hires = rows.filter(r => r.status === 'Hired').length;\nconst offers = rows.filter(r => r.offer_status);\nconst accepted = offers.filter(r => r.offer_status === 'Accepted').length;\nconst answered = runs.filter(r => r.quality && r.quality.status !== 'REJECTED');\nconst passRate = answered.length ? 100 * answered.filter(r => r.quality.status === 'PASS').length / answered.length : 0;\n\nconst tiles = [\n  ['Candidates', rows.length], ['Hires', hires],\n  ['Offer acceptance', (offers.length ? (100 * accepted / offers.length).toFixed(0) : 0) + '%'],\n  ['Avg days in pipeline', mean(rows.map(r => Number(r.days_in_pipeline))).toFixed(1)],\n  ['Answers', answered.length], ['Passed quality check', passRate.toFixed(0) + '%'],\n  ['Avg cost / answer', money(mean(answered.map(r => r.cost_usd)))],\n  ['Median time / answer', secs(p50(answered.map(r => r.latency_ms)))],\n].map(([k, v]) => '<div class=\"tile\"><div class=\"k\">' + k + '</div><div class=\"v\">' + v + '</div></div>').join('');\n\nconst latest = answered.slice(-8).reverse().map(r => '<tr><td>' + esc(r.at.slice(0, 16).replace('T', ' ')) + '</td><td>' +\n  esc(r.question) + '</td><td>' + esc(r.agent) + '</td><td>' + esc(r.recommendation) + '</td><td>' +\n  r.confidence_score.toFixed(2) + '</td><td class=\"' + r.quality.status + '\">' + r.quality.status + '</td><td>' +\n  money(r.cost_usd) + '</td><td>' + secs(r.latency_ms) + '</td></tr>').join('');\n\nconst stepStats = ['router', 'insight', 'judge'].map(s => {\n  const xs = answered.flatMap(r => (r.steps || []).filter(x => x.step === s));\n  return '<tr><td>' + s + '</td><td>' + xs.length + '</td><td>' + money(mean(xs.map(x => x.cost_usd))) + '</td><td>' +\n    secs(mean(xs.map(x => x.latency_ms))) + '</td><td>' + esc(Object.entries(count(xs, 'model')).map(([m, n]) => m + ' ×' + n).join(', ')) + '</td></tr>';\n}).join('');\n\nconst agentStats = Object.entries(count(answered, 'agent')).map(([a, n]) => {\n  const xs = answered.filter(r => r.agent === a);\n  return '<tr><td>' + esc(a) + '</td><td>' + n + '</td><td>' + money(mean(xs.map(r => r.cost_usd))) + '</td><td>' +\n    secs(p50(xs.map(r => r.latency_ms))) + '</td></tr>';\n}).join('');\n\nconst evalRows = evalReport ? evalReport.summary.map(s => '<tr><td>' + esc(s.variant) + '</td><td>' + s.passed + ' / ' + s.cases +\n  '</td><td>' + s.routed_ok + '</td><td>' + s.facts_ok + '</td><td>' + s.judge_pass + '</td><td>' + money(s.avg_cost_usd) +\n  '</td><td>' + secs(s.p50_latency_ms) + '</td></tr>').join('') : '<tr><td colspan=\"7\">No evaluation run yet.</td></tr>';\n\nconst html = `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Hiring Intelligence</title><style>\nbody{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;margin:0;background:#f6f7f9;color:#1f2430}\nheader{background:#1f2a44;color:#fff;padding:18px 28px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.8;font-size:13px}\nmain{padding:20px 28px;display:grid;gap:18px}section{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.08)}\nh2{font-size:15px;margin:0 0 12px}.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}\n.tile{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.k{font-size:12px;color:#5b6475}.v{font-size:22px;font-weight:600;margin-top:4px}\n.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}\n.lbl{width:130px}.track{flex:1;background:#eef0f4;border-radius:4px;height:14px}.fill{display:block;height:14px;border-radius:4px;background:#3b6fd8}.val{width:30px;text-align:right}\ntable{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef0f4;vertical-align:top}th{color:#5b6475;font-weight:600}\n.PASS{color:#1a7f37;font-weight:600}.REVIEW{color:#b35900;font-weight:600}.ERROR{color:#c62828;font-weight:600}\n</style></head><body><header><h1>Hiring Intelligence</h1><p>Data as of ${esc(rows.map(r => r.decided_at || r.applied_at).sort().pop())} · ${runs.length} logged runs</p></header><main>\n<div class=\"tiles\">${tiles}</div>\n<div class=\"two\"><section><h2>Funnel — where candidates are</h2>${bars(count(rows, 'stage'), ['Screening', 'Phone Screen', 'Technical', 'Onsite', 'Offer'])}</section>\n<section><h2>Outcomes</h2>${bars(count(rows, 'status'))}</section></div>\n<section><h2>Latest insights</h2><table><tr><th>When</th><th>Question</th><th>Specialist</th><th>Recommendation</th><th>Conf.</th><th>Check</th><th>Cost</th><th>Time</th></tr>${latest || '<tr><td colspan=\"8\">No answers yet.</td></tr>'}</table></section>\n<div class=\"two\"><section><h2>Cost and latency by step</h2><table><tr><th>Step</th><th>Calls</th><th>Avg cost</th><th>Avg time</th><th>Models</th></tr>${stepStats}</table></section>\n<section><h2>Cost and latency by specialist</h2><table><tr><th>Specialist</th><th>Answers</th><th>Avg cost</th><th>Median time</th></tr>${agentStats}</table></section></div>\n<section><h2>Evaluation — golden set${evalReport ? ' (' + esc(evalReport.run_at.slice(0, 16).replace('T', ' ')) + ')' : ''}</h2><table><tr><th>Setting</th><th>Passed</th><th>Right specialist</th><th>Expected facts</th><th>Judge PASS</th><th>Avg cost</th><th>Median time</th></tr>${evalRows}</table></section>\n</main></body></html>`;\nreturn [{ json: { html } }];\n"
+      }
+    },
+    {
+      "id": "e06554e5-f287-5100-8774-7377015c1b85",
+      "name": "Send page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        140
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Open dashboard": {
+      "main": [
+        [
+          {
+            "node": "Read run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read run log": {
+      "main": [
+        [
+          {
+            "node": "Runs as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runs as text": {
+      "main": [
+        [
+          {
+            "node": "Read eval report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read eval report": {
+      "main": [
+        [
+          {
+            "node": "Eval as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eval as text": {
+      "main": [
+        [
+          {
+            "node": "Read hiring CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read hiring CSV": {
+      "main": [
+        [
+          {
+            "node": "Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Build page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build page": {
+      "main": [
+        [
+          {
+            "node": "Send page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

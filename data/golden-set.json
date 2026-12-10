@@ -1,0 +1,12 @@
+[
+  { "id": "Q01", "question": "Which sourcing channel should we invest more in?", "expected_agent": "sourcing_quality", "must_mention": ["referral"] },
+  { "id": "Q02", "question": "Which channel brings us lots of candidates but very few hires?", "expected_agent": "sourcing_quality", "must_mention": ["job board"] },
+  { "id": "Q03", "question": "Why are candidates failing at the onsite stage?", "expected_agent": "rejection_patterns", "must_mention": ["system design"] },
+  { "id": "Q04", "question": "What is the most common reason we reject people in technical rounds?", "expected_agent": "rejection_patterns", "must_mention": ["technical depth"] },
+  { "id": "Q05", "question": "Which interviewers are overloaded right now?", "expected_agent": "panel_load", "must_mention": ["arjun"] },
+  { "id": "Q06", "question": "How should we rebalance our interview panels?", "expected_agent": "panel_load", "must_mention": ["arjun"] },
+  { "id": "Q07", "question": "Why are we losing candidates at the offer stage?", "expected_agent": "offer_insights", "must_mention": ["backend", "compensation"] },
+  { "id": "Q08", "question": "Which role has the worst offer acceptance rate?", "expected_agent": "offer_insights", "must_mention": ["backend"] },
+  { "id": "Q09", "question": "Which requisition has been open the longest, and what should we do about it?", "expected_agent": "pipeline_health", "must_mention": ["req-be-1"] },
+  { "id": "Q10", "question": "Which role moves slowest through our hiring pipeline?", "expected_agent": "pipeline_health", "must_mention": ["backend"] }
+]
